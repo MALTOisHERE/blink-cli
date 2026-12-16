@@ -37,7 +37,7 @@ func NewRootCmd() *cobra.Command {
 			"would land in shell history and be visible to other processes via\n" +
 			"`ps`) - secrets, passphrases, OTP codes and the key half carried in a\n" +
 			"link are only ever read from an interactive prompt or stdin.",
-		Version:           version.Version,
+		Version:           version.String(),
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		DisableAutoGenTag: true,

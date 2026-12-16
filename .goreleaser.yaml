@@ -21,7 +21,7 @@ builds:
       - arm64
     ldflags:
       - -s -w
-      - -X github.com/MALTOisHERE/blink-cli/internal/version.Version={{.Version}}
+      - -X github.com/MALTOisHERE/blink-cli/internal/version.version={{.Version}}
 
 archives:
   - id: blink

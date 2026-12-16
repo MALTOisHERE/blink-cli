@@ -13,7 +13,7 @@ func newVersionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "Print the blink-cli version",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			fmt.Fprintln(cmd.OutOrStdout(), version.Version)
+			fmt.Fprintln(cmd.OutOrStdout(), version.String())
 			return nil
 		},
 	}
