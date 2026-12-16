@@ -7,7 +7,7 @@ $ echo -n 'hunter2' | blink create --copy
 ✓ Secret created
 
 ╭──────────────────────────────────────────────────────────╮
-│ https://blink.malto.icu/view/5f2e...#Gvu...               │
+│ https://blink.malto.icu/view/5f2e...#Gvu...              │
 ╰──────────────────────────────────────────────────────────╯
 
 view once only · expires in 48 hours · never stored in plaintext
