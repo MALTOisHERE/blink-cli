@@ -17,7 +17,11 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macos-latest dropped: no macOS-specific code (CGO_ENABLED=0,
+        # cross-compiled by GoReleaser for the release build), and GitHub's
+        # hosted macOS runner pool is small enough that queue times alone
+        # regularly ran 10-20+ minutes with nothing actually wrong.
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
