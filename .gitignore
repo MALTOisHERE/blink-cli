@@ -1,0 +1,14 @@
+# Build output
+/blink
+/blink.exe
+/dist/
+
+# Go
+*.test
+*.out
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

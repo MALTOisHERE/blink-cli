@@ -58,6 +58,14 @@ nfpms:
       - rpm
     bindir: /usr/bin
 
+# GoReleaser soft-deprecated `brews` in v2.10 in favor of `homebrew_casks`
+# (removal is pending a v3, not imminent). Deliberately NOT migrated yet:
+# the casks docs describe cask installs as macOS-only, signed software, with
+# no mention of Linux/Linuxbrew, while `brews` still correctly emits both an
+# on_macos and an on_linux block (verified with a local
+# `goreleaser release --snapshot --clean --skip=publish` run) - exactly the
+# Linux Homebrew support this project needs. Revisit if Homebrew casks gain
+# documented Linux support, or once `brews` actually stops working.
 brews:
   - name: blink-cli
     ids: [blink]
