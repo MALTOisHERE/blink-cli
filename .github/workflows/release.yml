@@ -31,13 +31,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Needed only for the brews:/scoops: publishers in .goreleaser.yaml,
           # which push to the separate homebrew-tap/scoop-bucket repos - the
-          # default GITHUB_TOKEN above can't write to another repo. Create a
-          # fine-grained PAT with contents:write on those two repos and add
-          # it as this secret before the first tag is pushed; until then,
-          # goreleaser will fail only the brew/scoop steps, not the whole
-          # release.
-          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
-          SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          # default GITHUB_TOKEN above can't write to another repo. One
+          # fine-grained PAT with contents:write on both repos, added as this
+          # secret; without it, goreleaser fails only the brew/scoop steps,
+          # not the whole release.
+          TAP_BUCKET_GITHUB_TOKEN: ${{ secrets.TAP_BUCKET_GITHUB_TOKEN }}
 
       - name: Job summary
         if: always()
