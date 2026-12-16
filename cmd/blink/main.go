@@ -3,15 +3,25 @@
 package main
 
 import (
+	"errors"
 	"os"
 
+	"charm.land/huh/v2"
 	"github.com/MALTOisHERE/blink-cli/internal/cli"
 	"github.com/MALTOisHERE/blink-cli/internal/ui"
 )
 
 func main() {
-	if err := cli.NewRootCmd().Execute(); err != nil {
-		ui.PrintError(err)
-		os.Exit(1)
+	err := cli.NewRootCmd().Execute()
+	if err == nil {
+		return
 	}
+	if errors.Is(err, huh.ErrUserAborted) {
+		// Ctrl+C during a prompt: a user-initiated cancel, not a failure -
+		// exit quietly with the conventional SIGINT code instead of
+		// printing it as an error.
+		os.Exit(130)
+	}
+	ui.PrintError(err)
+	os.Exit(1)
 }
