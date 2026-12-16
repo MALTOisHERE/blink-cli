@@ -35,7 +35,6 @@ var (
 	Warn    lipgloss.Style
 	Err     lipgloss.Style
 	Box     lipgloss.Style
-	Logo    lipgloss.Style
 )
 
 func init() {
@@ -61,7 +60,6 @@ func setColors() {
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(primary).
 		Padding(0, 1)
-	Logo = lipgloss.NewStyle().Foreground(primary)
 }
 
 // DisableColor strips all color/styling from every subsequent print in
