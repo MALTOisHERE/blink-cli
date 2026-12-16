@@ -13,15 +13,21 @@ import (
 	"github.com/charmbracelet/colorprofile"
 )
 
-// Blink's own brand colors, copied from public/style.css's :root (light)
-// and dark-mode blocks in the main Blink repo - not a generic Charm theme
-// default. Blink has no purple/indigo anywhere in its palette: green is
-// the one accent color (also the PWA's theme-color, #61cf5a), used here
-// for titles, success, and box borders alike. Each has a separate light-
-// and dark-background value because the dark-mode green (#61cf5a) is too
-// pale to read on a white terminal - style.css darkens it to #2f9e2a for
-// light backgrounds, so Init() picks the right one instead of hardcoding
-// a single value.
+// Blink's own brand colors, copied from public/style.css's light-mode
+// :root block in the main Blink repo, not a generic Charm theme default.
+// Blink has no purple/indigo anywhere in its palette: green is the one
+// accent color (also the PWA's theme-color, #61cf5a), used here for
+// titles, success, and box borders alike.
+//
+// style.css itself has a separate, brighter dark-mode green (#61cf5a)
+// that's too pale to read on a white terminal - detecting which one
+// applies would mean lipgloss.HasDarkBackground's live OSC query to the
+// terminal, which hangs indefinitely on anything that reports as a TTY
+// but never answers it (seen firsthand: a sandboxed non-interactive pty).
+// The light-mode value below reads fine on both a white terminal (it's
+// calibrated for exactly that) and a typical dark one (it's still a
+// clearly legible medium green), so it's used unconditionally - no
+// runtime detection, no hang risk.
 var (
 	Title   lipgloss.Style
 	Muted   lipgloss.Style
@@ -29,29 +35,22 @@ var (
 	Warn    lipgloss.Style
 	Err     lipgloss.Style
 	Box     lipgloss.Style
+	Logo    lipgloss.Style
 )
 
 func init() {
-	// A safe default (same fallback lipgloss itself uses when a background
-	// query fails) in case Init() is never called - e.g. in tests, or if
-	// DisableColor's output-stripping makes the actual colors moot anyway.
-	setColors(true)
+	setColors()
 }
 
-// Init detects whether the terminal has a light or dark background and
-// rebuilds every style with the correct variant of Blink's brand colors
-// for it. Call it once at startup, before any styled output, unless color
-// is being disabled entirely (DisableColor makes the color choice moot).
-func Init() {
-	setColors(lipgloss.HasDarkBackground(os.Stdin, os.Stdout))
-}
+// Init is a no-op kept for callers that set up styling at startup before
+// any output; colors are fixed at package init, not detected per run.
+func Init() {}
 
-func setColors(isDark bool) {
-	lightDark := lipgloss.LightDark(isDark)
-	primary := lightDark(lipgloss.Color("#2f9e2a"), lipgloss.Color("#61cf5a"))
-	muted := lightDark(lipgloss.Color("#68707c"), lipgloss.Color("#8B9AC2"))
-	warn := lightDark(lipgloss.Color("#b5790a"), lipgloss.Color("#F5A623"))
-	errColor := lightDark(lipgloss.Color("#d92d2d"), lipgloss.Color("#ef4444"))
+func setColors() {
+	primary := lipgloss.Color("#2f9e2a")
+	muted := lipgloss.Color("#68707c")
+	warn := lipgloss.Color("#b5790a")
+	errColor := lipgloss.Color("#d92d2d")
 
 	Title = lipgloss.NewStyle().Bold(true).Foreground(primary)
 	Muted = lipgloss.NewStyle().Foreground(muted)
@@ -62,6 +61,7 @@ func setColors(isDark bool) {
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(primary).
 		Padding(0, 1)
+	Logo = lipgloss.NewStyle().Foreground(primary)
 }
 
 // DisableColor strips all color/styling from every subsequent print in
