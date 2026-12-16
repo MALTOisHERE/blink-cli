@@ -20,6 +20,7 @@ var (
 	serverFlag  string
 	noColorFlag bool
 	prefs       *config.Prefs
+	noColor     bool
 )
 
 // NewRootCmd builds the `blink` command tree.
@@ -46,13 +47,21 @@ func NewRootCmd() *cobra.Command {
 				return err
 			}
 			prefs = p
-			noColor := noColorFlag || prefs.NoColor || os.Getenv("NO_COLOR") != ""
+			noColor = noColorFlag || prefs.NoColor || os.Getenv("NO_COLOR") != ""
 			if noColor {
 				ui.DisableColor()
 			} else {
 				ui.Init()
 			}
 			return nil
+		},
+		// Only fires for a bare `blink` with no subcommand - cobra skips
+		// Run entirely once a subcommand (create, reveal, ...) matches.
+		Run: func(cmd *cobra.Command, args []string) {
+			if !noColor {
+				ui.PrintLogo()
+			}
+			_ = cmd.Help()
 		},
 	}
 
