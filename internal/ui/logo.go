@@ -12,11 +12,11 @@ const logo = ` _      _  _         _
 | |_) || || || | | ||   <
 |_.__/ |_||_||_| |_||_|\_\`
 
-// PrintLogo prints the banner, styled in Blink's brand green, with a
-// small muted "CLI" tag under the wordmark and a blank line after so it
+// PrintLogo prints the banner: a small muted "CLI" tag ahead of the big
+// wordmark, styled in Blink's brand green, then a blank line after so it
 // doesn't run straight into whatever prints next.
 func PrintLogo() {
-	lipgloss.Println(Title.Render(logo))
 	lipgloss.Println(Muted.Render("CLI"))
+	lipgloss.Println(Title.Render(logo))
 	lipgloss.Println()
 }
