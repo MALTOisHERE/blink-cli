@@ -31,7 +31,7 @@ func blinkTheme(isDark bool) *huh.Styles {
 		normalFg   = lightDark(lipgloss.Color("252"), lipgloss.Color("235"))
 		green      = lightDark(lipgloss.Color("#2f9e2a"), lipgloss.Color("#61cf5a"))
 		red        = lightDark(lipgloss.Color("#d92d2d"), lipgloss.Color("#ef4444"))
-		dim        = lightDark(lipgloss.Color(""), lipgloss.Color("243"))
+		dim        = lipgloss.Color("#68707c")                             // same grey as styles.go's Muted, not an empty placeholder that fell back to the terminal's full-intensity default text color
 		buttonText = lightDark(lipgloss.Color("255"), lipgloss.Color("0")) // contrast against the green button background, which flips light/dark the other way
 	)
 
@@ -80,7 +80,7 @@ func PromptSecretText() (string, error) {
 	var secret string
 	f := huh.NewText().
 		Title("Secret").
-		Description("The text to encrypt (never sent anywhere in plaintext). Enter submits - shift+enter (or ctrl+j) for a new line. (alt+enter also inserts one, but many terminals, including Windows Terminal, intercept it to toggle fullscreen instead.)").
+		Description("Never sent anywhere in plaintext. Enter submits, shift+enter for a new line.").
 		Validate(func(s string) error {
 			if s == "" {
 				return errors.New("secret cannot be empty")

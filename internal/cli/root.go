@@ -53,14 +53,18 @@ func NewRootCmd() *cobra.Command {
 			} else {
 				ui.Init()
 			}
+			// Skip for `completion`: its output is a shell script meant to
+			// be eval'd, so nothing else may go to stdout. Also skip when
+			// color is off or stdout isn't a real terminal (piped/
+			// redirected), so scripted use stays clean.
+			if !noColor && stdoutIsTerminal() && !isCompletionCmd(cmd) {
+				ui.PrintLogo()
+			}
 			return nil
 		},
 		// Only fires for a bare `blink` with no subcommand - cobra skips
 		// Run entirely once a subcommand (create, reveal, ...) matches.
 		Run: func(cmd *cobra.Command, args []string) {
-			if !noColor {
-				ui.PrintLogo()
-			}
 			_ = cmd.Help()
 		},
 	}
@@ -99,6 +103,29 @@ func stdinIsPiped() bool {
 		return false
 	}
 	return info.Mode()&os.ModeCharDevice == 0
+}
+
+// stdoutIsTerminal reports whether stdout is an interactive terminal
+// rather than a pipe/redirect - used to skip the startup banner for
+// scripted/piped invocations.
+func stdoutIsTerminal() bool {
+	info, err := os.Stdout.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}
+
+// isCompletionCmd reports whether cmd (or any of its ancestors) is
+// cobra's built-in `completion` command - its output is a shell script
+// meant to be eval'd, so nothing else may be printed alongside it.
+func isCompletionCmd(cmd *cobra.Command) bool {
+	for c := cmd; c != nil; c = c.Parent() {
+		if c.Name() == "completion" {
+			return true
+		}
+	}
+	return false
 }
 
 // cmdContext returns a context canceled on Ctrl+C, so an in-flight request
