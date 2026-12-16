@@ -1,0 +1,103 @@
+version: 2
+
+project_name: blink-cli
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: blink
+    main: ./cmd/blink
+    binary: blink
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/MALTOisHERE/blink-cli/internal/version.Version={{.Version}}
+
+archives:
+  - id: blink
+    ids: [blink]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: checksums.txt
+
+# Downloadable .deb/.rpm packages on every GitHub Release. Not a hosted apt
+# repository - see the README's install section for what that would still
+# take (a signed repo index, e.g. via `fury.io` or `aptly`/`reprepro`).
+nfpms:
+  - id: blink
+    ids: [blink]
+    package_name: blink-cli
+    vendor: MALTOisHERE
+    homepage: https://github.com/MALTOisHERE/blink-cli
+    maintainer: MALTOisHERE
+    description: >-
+      A CLI for Blink, a self-hosted, end-to-end encrypted, view-once
+      secret sharing service.
+    license: MIT
+    formats:
+      - deb
+      - rpm
+    bindir: /usr/bin
+
+brews:
+  - name: blink-cli
+    ids: [blink]
+    repository:
+      owner: MALTOisHERE
+      name: homebrew-tap
+    directory: Formula
+    homepage: https://github.com/MALTOisHERE/blink-cli
+    description: A CLI for Blink, the self-hosted, end-to-end encrypted secret sharing service
+    license: MIT
+    install: |
+      bin.install "blink"
+    test: |
+      system "#{bin}/blink", "version"
+
+scoops:
+  - name: blink-cli
+    ids: [blink]
+    repository:
+      owner: MALTOisHERE
+      name: scoop-bucket
+    directory: bucket
+    homepage: https://github.com/MALTOisHERE/blink-cli
+    description: A CLI for Blink, the self-hosted, end-to-end encrypted secret sharing service
+    license: MIT
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^test:"
+      - "^ci:"
+      - "^chore:"
+
+release:
+  footer: |
+    ## Install
+
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/MALTOisHERE/blink-cli/main/install.sh | sh
+    ```
+
+    Or see the [README](https://github.com/MALTOisHERE/blink-cli#install) for Homebrew, Scoop, .deb/.rpm, and `go install`.

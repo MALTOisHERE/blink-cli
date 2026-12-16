@@ -1,0 +1,25 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    errcheck:
+      # Writes to the terminal (status output, not a data path) and
+      # response-body closes on an already-read body: a failure here isn't
+      # actionable and checking it everywhere would only add noise.
+      exclude-functions:
+        - (*os.File).Close
+        - (io.ReadCloser).Close
+        - fmt.Println
+        - fmt.Printf
+        - fmt.Fprintln
+        - fmt.Fprintf
+        - charm.land/lipgloss/v2.Println
+        - charm.land/lipgloss/v2.Printf
+        - charm.land/lipgloss/v2.Fprintln
+        - charm.land/lipgloss/v2.Fprintf
