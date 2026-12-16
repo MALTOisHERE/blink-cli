@@ -36,6 +36,16 @@ jobs:
 
       - run: go build ./...
 
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### test (${{ matrix.os }})"
+            echo "- Go: \`$(go version)\`"
+            echo "- Result: **${{ job.status }}**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -44,6 +54,41 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: golangci/golangci-lint-action@v6
+      # v7 (not v6) is required for golangci-lint's v2 config format
+      # (.golangci.yml's `version: "2"`) and for a golangci-lint binary
+      # built with a Go toolchain new enough to type-check this module's
+      # `go 1.26.0` directive - v6 only ever resolves v1.x releases, which
+      # fail with "the Go language version used to build golangci-lint is
+      # lower than the targeted Go version". Pinned (not "latest") so a
+      # future golangci-lint major version can't break this the same way.
+      - uses: golangci/golangci-lint-action@v7
         with:
-          version: latest
+          version: v2.16.0
+
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### lint"
+            echo "- Result: **${{ job.status }}**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  summary:
+    if: always()
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Overall summary
+        shell: bash
+        run: |
+          {
+            echo "## CI summary"
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| test | ${{ needs.test.result }} |"
+            echo "| lint | ${{ needs.lint.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ needs.test.result }}" != "success" ] || [ "${{ needs.lint.result }}" != "success" ]; then
+            exit 1
+          fi
