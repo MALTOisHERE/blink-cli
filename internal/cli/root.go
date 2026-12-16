@@ -48,6 +48,8 @@ func NewRootCmd() *cobra.Command {
 			prefs = p
 			if noColorFlag || prefs.NoColor || os.Getenv("NO_COLOR") != "" {
 				ui.DisableColor()
+			} else {
+				ui.Init()
 			}
 			return nil
 		},

@@ -13,22 +13,56 @@ import (
 	"github.com/charmbracelet/colorprofile"
 )
 
+// Blink's own brand colors, copied from public/style.css's :root (light)
+// and dark-mode blocks in the main Blink repo - not a generic Charm theme
+// default. Blink has no purple/indigo anywhere in its palette: green is
+// the one accent color (also the PWA's theme-color, #61cf5a), used here
+// for titles, success, and box borders alike. Each has a separate light-
+// and dark-background value because the dark-mode green (#61cf5a) is too
+// pale to read on a white terminal - style.css darkens it to #2f9e2a for
+// light backgrounds, so Init() picks the right one instead of hardcoding
+// a single value.
 var (
-	colorPrimary = lipgloss.Color("#00D4AA") // Blink's own brand teal, from public/style.css
-	colorMuted   = lipgloss.Color("244")
-	colorWarn    = lipgloss.Color("#F5A623")
-	colorErr     = lipgloss.Color("#ef4444")
-
-	Title   = lipgloss.NewStyle().Bold(true).Foreground(colorPrimary)
-	Muted   = lipgloss.NewStyle().Foreground(colorMuted)
-	Success = lipgloss.NewStyle().Bold(true).Foreground(colorPrimary)
-	Warn    = lipgloss.NewStyle().Bold(true).Foreground(colorWarn)
-	Err     = lipgloss.NewStyle().Bold(true).Foreground(colorErr)
-	Box     = lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(colorPrimary).
-		Padding(0, 1)
+	Title   lipgloss.Style
+	Muted   lipgloss.Style
+	Success lipgloss.Style
+	Warn    lipgloss.Style
+	Err     lipgloss.Style
+	Box     lipgloss.Style
 )
+
+func init() {
+	// A safe default (same fallback lipgloss itself uses when a background
+	// query fails) in case Init() is never called - e.g. in tests, or if
+	// DisableColor's output-stripping makes the actual colors moot anyway.
+	setColors(true)
+}
+
+// Init detects whether the terminal has a light or dark background and
+// rebuilds every style with the correct variant of Blink's brand colors
+// for it. Call it once at startup, before any styled output, unless color
+// is being disabled entirely (DisableColor makes the color choice moot).
+func Init() {
+	setColors(lipgloss.HasDarkBackground(os.Stdin, os.Stdout))
+}
+
+func setColors(isDark bool) {
+	lightDark := lipgloss.LightDark(isDark)
+	primary := lightDark(lipgloss.Color("#2f9e2a"), lipgloss.Color("#61cf5a"))
+	muted := lightDark(lipgloss.Color("#68707c"), lipgloss.Color("#8B9AC2"))
+	warn := lightDark(lipgloss.Color("#b5790a"), lipgloss.Color("#F5A623"))
+	errColor := lightDark(lipgloss.Color("#d92d2d"), lipgloss.Color("#ef4444"))
+
+	Title = lipgloss.NewStyle().Bold(true).Foreground(primary)
+	Muted = lipgloss.NewStyle().Foreground(muted)
+	Success = lipgloss.NewStyle().Bold(true).Foreground(primary)
+	Warn = lipgloss.NewStyle().Bold(true).Foreground(warn)
+	Err = lipgloss.NewStyle().Bold(true).Foreground(errColor)
+	Box = lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(primary).
+		Padding(0, 1)
+}
 
 // DisableColor strips all color/styling from every subsequent print in
 // this package, for --no-color or the config file's noColor preference.

@@ -6,13 +6,69 @@ import (
 	"regexp"
 
 	"charm.land/huh/v2"
+	"charm.land/lipgloss/v2"
 )
 
-// theme wraps huh.ThemeCharm as a huh.Theme: the isDark bool it takes is
+// theme wraps blinkTheme as a huh.Theme: the isDark bool it takes is
 // resolved lazily, by huh itself, when the form actually renders - not by
 // us up front.
 func theme() huh.Theme {
-	return huh.ThemeFunc(huh.ThemeCharm)
+	return huh.ThemeFunc(blinkTheme)
+}
+
+// blinkTheme applies Blink's own brand palette to huh's forms, built on
+// ThemeBase rather than ThemeCharm - ThemeCharm's indigo/fuchsia accents
+// belong to Charm's own branding, not Blink's. Blink has exactly one
+// accent color, green (public/style.css's --green, also the PWA's
+// theme-color #61cf5a), adaptive the same way styles.go's colors are:
+// the dark-mode value is too pale to read on a white terminal, so light
+// backgrounds get style.css's darker #2f9e2a instead.
+func blinkTheme(isDark bool) *huh.Styles {
+	t := huh.ThemeBase(isDark)
+	lightDark := lipgloss.LightDark(isDark)
+
+	var (
+		normalFg   = lightDark(lipgloss.Color("252"), lipgloss.Color("235"))
+		green      = lightDark(lipgloss.Color("#2f9e2a"), lipgloss.Color("#61cf5a"))
+		red        = lightDark(lipgloss.Color("#d92d2d"), lipgloss.Color("#ef4444"))
+		dim        = lightDark(lipgloss.Color(""), lipgloss.Color("243"))
+		buttonText = lightDark(lipgloss.Color("255"), lipgloss.Color("0")) // contrast against the green button background, which flips light/dark the other way
+	)
+
+	t.Focused.Base = t.Focused.Base.BorderForeground(green)
+	t.Focused.Card = t.Focused.Base
+	t.Focused.Title = t.Focused.Title.Foreground(green).Bold(true)
+	t.Focused.NoteTitle = t.Focused.NoteTitle.Foreground(green).Bold(true).MarginBottom(1)
+	t.Focused.Directory = t.Focused.Directory.Foreground(green)
+	t.Focused.Description = t.Focused.Description.Foreground(dim)
+	t.Focused.ErrorIndicator = t.Focused.ErrorIndicator.Foreground(red)
+	t.Focused.ErrorMessage = t.Focused.ErrorMessage.Foreground(red)
+	t.Focused.SelectSelector = t.Focused.SelectSelector.Foreground(green)
+	t.Focused.NextIndicator = t.Focused.NextIndicator.Foreground(green)
+	t.Focused.PrevIndicator = t.Focused.PrevIndicator.Foreground(green)
+	t.Focused.Option = t.Focused.Option.Foreground(normalFg)
+	t.Focused.MultiSelectSelector = t.Focused.MultiSelectSelector.Foreground(green)
+	t.Focused.SelectedOption = t.Focused.SelectedOption.Foreground(green)
+	t.Focused.SelectedPrefix = lipgloss.NewStyle().Foreground(green).SetString("✓ ")
+	t.Focused.UnselectedPrefix = lipgloss.NewStyle().Foreground(dim).SetString("• ")
+	t.Focused.UnselectedOption = t.Focused.UnselectedOption.Foreground(normalFg)
+	t.Focused.FocusedButton = t.Focused.FocusedButton.Foreground(buttonText).Background(green)
+	t.Focused.Next = t.Focused.FocusedButton
+	t.Focused.BlurredButton = t.Focused.BlurredButton.Foreground(normalFg).Background(lightDark(lipgloss.Color("237"), lipgloss.Color("252")))
+
+	t.Focused.TextInput.Cursor = t.Focused.TextInput.Cursor.Foreground(green)
+	t.Focused.TextInput.Placeholder = t.Focused.TextInput.Placeholder.Foreground(lightDark(lipgloss.Color("248"), lipgloss.Color("238")))
+	t.Focused.TextInput.Prompt = t.Focused.TextInput.Prompt.Foreground(green)
+
+	t.Blurred = t.Focused
+	t.Blurred.Base = t.Focused.Base.BorderStyle(lipgloss.HiddenBorder())
+	t.Blurred.Card = t.Blurred.Base
+	t.Blurred.NextIndicator = lipgloss.NewStyle()
+	t.Blurred.PrevIndicator = lipgloss.NewStyle()
+
+	t.Group.Title = t.Focused.Title
+	t.Group.Description = t.Focused.Description
+	return t
 }
 
 // PromptSecretText asks for the secret to encrypt, as a plain (unmasked)
@@ -24,7 +80,7 @@ func PromptSecretText() (string, error) {
 	var secret string
 	f := huh.NewText().
 		Title("Secret").
-		Description("The text to encrypt. Never sent anywhere in plaintext.").
+		Description("The text to encrypt (never sent anywhere in plaintext). Enter submits - alt+enter (or ctrl+j) for a new line.").
 		Validate(func(s string) error {
 			if s == "" {
 				return errors.New("secret cannot be empty")
