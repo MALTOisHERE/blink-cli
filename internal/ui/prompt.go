@@ -80,7 +80,7 @@ func PromptSecretText() (string, error) {
 	var secret string
 	f := huh.NewText().
 		Title("Secret").
-		Description("The text to encrypt (never sent anywhere in plaintext). Enter submits - ctrl+j for a new line (alt+enter also works, but many terminals, including Windows Terminal, intercept it to toggle fullscreen instead).").
+		Description("The text to encrypt (never sent anywhere in plaintext). Enter submits - shift+enter (or ctrl+j) for a new line. (alt+enter also inserts one, but many terminals, including Windows Terminal, intercept it to toggle fullscreen instead.)").
 		Validate(func(s string) error {
 			if s == "" {
 				return errors.New("secret cannot be empty")
