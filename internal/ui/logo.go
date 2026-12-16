@@ -1,22 +1,41 @@
 package ui
 
-import "charm.land/lipgloss/v2"
+import (
+	"strings"
 
-// logo is "blink" rendered in figlet's "doom" font - plain text, not a
-// downsampled image, so it stays crisp at any terminal size and never
+	"charm.land/lipgloss/v2"
+)
+
+// logoLines is "blink" rendered in figlet's "doom" font - plain text, not
+// a downsampled image, so it stays crisp at any terminal size and never
 // loses fidelity the way a shrunk pixel logo does.
-const logo = ` _      _  _         _
-| |    | |(_)       | |
-| |__  | | _  _ __  | | __
-| '_ \ | || || '_ \ | |/ /
-| |_) || || || | | ||   <
-|_.__/ |_||_||_| |_||_|\_\`
+var logoLines = []string{
+	` _      _  _         _`,
+	`| |    | |(_)       | |`,
+	`| |__  | | _  _ __  | | __`,
+	`| '_ \ | || || '_ \ | |/ /`,
+	`| |_) || || || | | ||   <`,
+	`|_.__/ |_||_||_| |_||_|\_\`,
+}
 
-// PrintLogo prints the banner: a small muted "CLI" tag ahead of the big
-// wordmark, styled in Blink's brand green, then a blank line after so it
-// doesn't run straight into whatever prints next.
+// tag is the small label placed beside the wordmark, and blank is an
+// equal-width blank prefix for every other row, so the block of text
+// stays a rectangle with the tag sitting at its vertical center.
+const tag = "CLI   "
+
+var blank = strings.Repeat(" ", len(tag))
+
+// PrintLogo prints the banner: the small muted "CLI" tag sitting beside
+// the big wordmark (styled in Blink's brand green), then a blank line
+// after so it doesn't run straight into whatever prints next.
 func PrintLogo() {
-	lipgloss.Println(Muted.Render("CLI"))
-	lipgloss.Println(Title.Render(logo))
+	centerRow := len(logoLines) / 2
+	for i, line := range logoLines {
+		prefix := blank
+		if i == centerRow {
+			prefix = tag
+		}
+		lipgloss.Println(Muted.Render(prefix) + Title.Render(line))
+	}
 	lipgloss.Println()
 }
