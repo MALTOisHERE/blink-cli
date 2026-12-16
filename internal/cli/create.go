@@ -141,6 +141,8 @@ func newCreateCmd() *cobra.Command {
 				} else {
 					ui.PrintSuccess("Copied to clipboard")
 				}
+			} else {
+				lipgloss.Println(ui.Muted.Render("Tip: pass -c/--copy next time to copy the link straight to your clipboard."))
 			}
 			return nil
 		},

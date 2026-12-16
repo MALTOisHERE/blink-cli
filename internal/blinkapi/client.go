@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -53,7 +57,7 @@ func (c *Client) CreateSecret(ctx context.Context, req CreateRequest) (string, e
 
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
-		return "", fmt.Errorf("blinkapi: request failed: %w", err)
+		return "", c.friendlyRequestError(err)
 	}
 	defer resp.Body.Close()
 
@@ -112,7 +116,7 @@ func (c *Client) RevealSecret(ctx context.Context, id, keyHashB64 string, auth R
 
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf("blinkapi: request failed: %w", err)
+		return nil, c.friendlyRequestError(err)
 	}
 	defer resp.Body.Close()
 
@@ -196,7 +200,7 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
-		return fmt.Errorf("blinkapi: request failed: %w", err)
+		return c.friendlyRequestError(err)
 	}
 	defer resp.Body.Close()
 
@@ -214,6 +218,50 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 		return &apiError{status: resp.StatusCode, message: msg}
 	}
 	return json.Unmarshal(raw, out)
+}
+
+// friendlyRequestError turns the raw error http.Client.Do returns for a
+// connection-level failure - a *url.Error wrapping things like "dial tcp:
+// lookup blink.malto.icu: no such host" - into a short, human message. A
+// context cancellation (Ctrl+C mid-request) is passed through unchanged so
+// main can still recognize and exit on it quietly.
+func (c *Client) friendlyRequestError(err error) error {
+	if errors.Is(err, context.Canceled) {
+		return err
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return fmt.Errorf("could not reach %s: timed out", c.BaseURL)
+	case isDNSError(err):
+		return fmt.Errorf("could not reach %s: no such host - check the server URL (--server, $BLINK_SERVER, or `blink config get server`)", c.BaseURL)
+	case isConnRefused(err):
+		return fmt.Errorf("could not reach %s: connection refused - is the server running?", c.BaseURL)
+	default:
+		// Strip *url.Error's own "Get \"...\": " prefix - it just repeats
+		// the URL we're already naming - and surface its wrapped cause.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return fmt.Errorf("could not reach %s: %w", c.BaseURL, err)
+	}
+}
+
+func isDNSError(err error) bool {
+	var dnsErr *net.DNSError
+	return errors.As(err, &dnsErr)
+}
+
+// isConnRefused checks errors.Is(err, syscall.ECONNREFUSED) first (true on
+// Unix), then falls back to the dial error's own message - on Windows, the
+// underlying WSAECONNREFUSED errno doesn't satisfy that Is() comparison,
+// but net.OpError's Error() text always includes "refused" for this case.
+func isConnRefused(err error) bool {
+	if errors.Is(err, syscall.ECONNREFUSED) {
+		return true
+	}
+	var opErr *net.OpError
+	return errors.As(err, &opErr) && strings.Contains(strings.ToLower(opErr.Error()), "refused")
 }
 
 func retryAfterSeconds(header http.Header) int {

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 
@@ -16,10 +17,10 @@ func main() {
 	if err == nil {
 		return
 	}
-	if errors.Is(err, huh.ErrUserAborted) {
-		// Ctrl+C during a prompt: a user-initiated cancel, not a failure -
-		// exit quietly with the conventional SIGINT code instead of
-		// printing it as an error.
+	if errors.Is(err, huh.ErrUserAborted) || errors.Is(err, context.Canceled) {
+		// Ctrl+C, whether during a prompt or an in-flight request: a
+		// user-initiated cancel, not a failure - exit quietly with the
+		// conventional SIGINT code instead of printing it as an error.
 		os.Exit(130)
 	}
 	ui.PrintError(err)
