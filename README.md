@@ -4,6 +4,13 @@ A terminal client for [Blink](https://github.com/MALTOisHERE/blink) - share secr
 
 ```
 $ echo -n 'hunter2' | blink create --copy
+ _      _  _         _
+| |    | |(_)       | |
+| |__  | | _  _ __  | | __
+| '_ \ | || || '_ \ | |/ /
+| |_) || || || | | ||   <
+|_.__/ |_||_||_| |_||_|\_\  CLI
+
 ✓ Secret created
 
 ╭──────────────────────────────────────────────────────────╮
