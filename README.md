@@ -1,4 +1,4 @@
-# blink-cli
+# Blink CLI
 
 A terminal client for [Blink](https://github.com/MALTOisHERE/blink) - share secrets that disappear, from your shell.
 
