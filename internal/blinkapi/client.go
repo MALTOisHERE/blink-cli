@@ -54,6 +54,7 @@ func (c *Client) CreateSecret(ctx context.Context, req CreateRequest) (string, e
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("User-Agent", c.UserAgent)
+	httpReq.Header.Set("X-Blink-Client", "cli")
 
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
@@ -105,6 +106,7 @@ func (c *Client) RevealSecret(ctx context.Context, id, keyHashB64 string, auth R
 	}
 	httpReq.Header.Set("X-Key-Hash", keyHashB64)
 	httpReq.Header.Set("User-Agent", c.UserAgent)
+	httpReq.Header.Set("X-Blink-Client", "cli")
 	if auth.OTP != "" {
 		httpReq.Header.Set("X-OTP", auth.OTP)
 	}
@@ -197,6 +199,7 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 		return err
 	}
 	httpReq.Header.Set("User-Agent", c.UserAgent)
+	httpReq.Header.Set("X-Blink-Client", "cli")
 
 	resp, err := c.HTTPClient.Do(httpReq)
 	if err != nil {
