@@ -46,13 +46,13 @@ nfpms:
   - id: blink
     ids: [blink]
     package_name: blink-cli
-    vendor: MALTOisHERE
+    vendor: Mohamed AIT OUAARAB
     homepage: https://github.com/MALTOisHERE/blink-cli
-    maintainer: MALTOisHERE
+    maintainer: Mohamed AIT OUAARAB
     description: >-
       A CLI for Blink, a self-hosted, end-to-end encrypted, view-once
       secret sharing service.
-    license: MIT
+    license: AGPL-3.0-only
     formats:
       - deb
       - rpm
@@ -76,7 +76,7 @@ brews:
     directory: Formula
     homepage: https://github.com/MALTOisHERE/blink-cli
     description: A CLI for Blink, the self-hosted, end-to-end encrypted secret sharing service
-    license: MIT
+    license: AGPL-3.0-only
     install: |
       bin.install "blink"
     test: |
@@ -92,7 +92,7 @@ scoops:
     directory: bucket
     homepage: https://github.com/MALTOisHERE/blink-cli
     description: A CLI for Blink, the self-hosted, end-to-end encrypted secret sharing service
-    license: MIT
+    license: AGPL-3.0-only
 
 changelog:
   sort: asc

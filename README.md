@@ -161,4 +161,4 @@ and published by `.github/workflows/release.yml` on every `vX.Y.Z` tag.
 
 ## License
 
-[MIT](LICENSE)
+[AGPL-3.0-only](LICENSE), same as [Blink](https://github.com/MALTOisHERE/blink) and [blink-extension](https://github.com/MALTOisHERE/blink-extension).
