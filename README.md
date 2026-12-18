@@ -157,7 +157,11 @@ golangci-lint run
 ```
 
 Releases are built with [GoReleaser](https://goreleaser.com) (`.goreleaser.yaml`)
-and published by `.github/workflows/release.yml` on every `vX.Y.Z` tag.
+and published by `.github/workflows/release.yml` on every `vX.Y.Z` tag push.
+To cut one: Actions tab -> "Release" -> "Run workflow" -> pick
+`patch`/`minor`/`major` - it computes the next tag from the latest one and
+pushes it, which triggers the actual GoReleaser build/publish. Pushing a
+`vX.Y.Z` tag by hand works the same way and skips the version computation.
 
 ## License
 

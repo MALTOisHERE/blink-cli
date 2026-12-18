@@ -3,12 +3,85 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: write
 
 jobs:
+  # Only runs for a manual "Run workflow" dispatch: computes the next semver
+  # tag from the latest existing one and pushes it. That push is what
+  # actually triggers the goreleaser job below (same as tagging by hand) -
+  # this job never builds or publishes anything itself.
+  tag:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guard against running from a non-main branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Releases can only be run from main (got $GITHUB_REF)." >&2
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Compute and push next tag
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          git fetch --tags
+          latest=$(git tag -l 'v*' | sort -V | tail -1)
+          latest=${latest:-v0.0.0}
+          IFS='.' read -r major minor patch <<< "${latest#v}"
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          next="v$major.$minor.$patch"
+          echo "Tagging $next (previous: $latest)"
+          git tag "$next"
+
+          # github.com connectivity from runners is occasionally flaky; retry
+          # a few times with backoff instead of dying on the first blip - safe
+          # either way, since a push that actually landed just comes back
+          # "Everything up-to-date".
+          retry() {
+            for i in 1 2 3 4 5; do
+              "$@" && return 0
+              echo "Attempt $i/5 failed, retrying in 10s..." >&2
+              sleep 10
+            done
+            return 1
+          }
+          retry git push origin "$next"
+
+      - name: Job summary
+        run: |
+          {
+            echo "### Tag pushed"
+            echo ""
+            echo "The push itself triggers the goreleaser job - see Actions for that run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   goreleaser:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
