@@ -18,16 +18,11 @@ permissions:
   contents: write
 
 jobs:
-  # Only runs for a manual "Run workflow" dispatch: computes the next semver
-  # tag from the latest existing one and pushes it. That push is what
-  # actually triggers the goreleaser job below (same as tagging by hand) -
-  # this job never builds or publishes anything itself.
-  tag:
-    if: github.event_name == 'workflow_dispatch'
+  release:
     runs-on: ubuntu-latest
     steps:
       - name: Guard against running from a non-main branch
-        if: github.ref != 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
         run: |
           echo "Releases can only be run from main (got $GITHUB_REF)." >&2
           exit 1
@@ -36,16 +31,29 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Configure git identity
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - run: go vet ./... && go test ./...
+
+      # Only for a manual "Run workflow" dispatch: computes the next semver
+      # tag from the latest existing one and pushes it, tagging the commit
+      # goreleaser is about to release below. A tag push made with the
+      # default GITHUB_TOKEN does NOT trigger a separate workflow run
+      # (GitHub's anti-recursion rule), so this can't be a second job that
+      # waits for that push to fire this workflow again - it has to lead
+      # straight into the same goreleaser step, in the same run.
+      - name: Compute and push next tag
+        if: github.event_name == 'workflow_dispatch'
+        id: tag
+        env:
+          BUMP: ${{ inputs.bump }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Compute and push next tag
-        env:
-          BUMP: ${{ inputs.bump }}
-        run: |
-          git fetch --tags
           latest=$(git tag -l 'v*' | sort -V | tail -1)
           latest=${latest:-v0.0.0}
           IFS='.' read -r major minor patch <<< "${latest#v}"
@@ -71,29 +79,7 @@ jobs:
             return 1
           }
           retry git push origin "$next"
-
-      - name: Job summary
-        run: |
-          {
-            echo "### Tag pushed"
-            echo ""
-            echo "The push itself triggers the goreleaser job - see Actions for that run."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  goreleaser:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - run: go vet ./... && go test ./...
+          echo "version=$next" >> "$GITHUB_OUTPUT"
 
       - uses: goreleaser/goreleaser-action@v6
         with:
@@ -112,10 +98,11 @@ jobs:
 
       - name: Job summary
         if: always()
-        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.version || github.ref_name }}
         run: |
           {
-            echo "## Release ${{ github.ref_name }}"
+            echo "## Release $TAG"
             echo "- Result: **${{ job.status }}**"
-            echo "- Release page: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
+            echo "- Release page: https://github.com/${{ github.repository }}/releases/tag/$TAG"
           } >> "$GITHUB_STEP_SUMMARY"
