@@ -8,14 +8,15 @@ import (
 
 // logoPixels is Blink's logo, traced from the website's (public/logo-letters.svg
 // and logo-accent.svg in the main Blink repo): '#' is the letters, 'o' the green
-// accent. Two rows of pixels make one line of text, see logoLines.
+// accent. All letters stand on the last row. Two rows of pixels make one line of
+// text, see logoLines.
 var logoPixels = []string{
 	"......#.......................................",
 	"....###.......................................",
 	"....###.............#.ooo.............#.......",
 	"....##########....###.ooo...........###.......",
 	"....###########...###.ooo...........###.......",
-	"....###oooo#####..###.......###.....###...oooo",
+	"....###oooo#####..###...............###...oooo",
 	"...oooo......###..###.###.########..###..oooo.",
 	"..ooo....oo...###.###.###.#########.###.oooo..",
 	".oo...#.ooo...###.###.###.###...###.###oooo...",
@@ -23,9 +24,7 @@ var logoPixels = []string{
 	"oo..###..ooo..###.###.###.###...###.###ooo....",
 	"o...####.....###..###.###.###...###.###.ooo...",
 	".o...###########..###.###.###...###.###..ooo..",
-	"..o...#########...###.###.###...###.###...ooo.",
-	".......######.................................",
-	"..............................................",
+	"..o....#######....###.###.###...###.###...ooo.",
 }
 
 // logoLines draws the pixels with half blocks: a character cell is twice as tall
@@ -70,15 +69,11 @@ func logoLines() []string {
 // it, and a small muted "CLI" tag right after it, on the letters' baseline.
 func logoBanner() []string {
 	lines := logoLines()
-	last := len(lines) - 1
+	lines[len(lines)-1] += "  " + Muted.Render("CLI")
 
 	const byline = "by MALTO"
-	// Only the bottom of the b is on the last line, so there is room.
-	bowl := strings.TrimRight(lines[last], " ")
-	gap := strings.Repeat(" ", len(logoPixels[0])-lipgloss.Width(bowl)-len(byline))
-	lines[last] = bowl + gap + lipgloss.NewStyle().Foreground(Title.GetForeground()).Render(byline)
-	lines[last-1] += "  " + Muted.Render("CLI")
-	return lines
+	indent := strings.Repeat(" ", len(logoPixels[0])-len(byline))
+	return append(lines, indent+lipgloss.NewStyle().Foreground(Title.GetForeground()).Render(byline))
 }
 
 // PrintLogo prints the banner, then a blank line so it doesn't run straight into
