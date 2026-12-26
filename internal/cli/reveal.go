@@ -75,7 +75,13 @@ func newRevealCmd() *cobra.Command {
 			}
 
 			if resp.IsFile {
-				return writeRevealedFile(plaintext, resp.Filename, outFlag, forceFlag, resp.ViewsLeft)
+				name, content, err := cryptox.UnpackFile(plaintext)
+				if err != nil {
+					// The view is spent, so keep what came rather than lose it.
+					ui.PrintWarn(err.Error())
+					content = plaintext
+				}
+				return writeRevealedFile(content, name, outFlag, forceFlag, resp.ViewsLeft)
 			}
 			return printRevealedSecret(plaintext, resp.ViewsLeft, copyFlag, quietFlag)
 		},
@@ -153,10 +159,10 @@ func revealWithRetries(ctx context.Context, c *blinkapi.Client, id, keyHash stri
 	}
 }
 
-func writeRevealedFile(plaintext []byte, serverFilename, outFlag string, force bool, viewsLeft int) error {
+func writeRevealedFile(content []byte, name, outFlag string, force bool, viewsLeft int) error {
 	path := outFlag
 	if path == "" {
-		path = filepath.Base(serverFilename)
+		path = filepath.Base(name)
 		if path == "" || path == "." {
 			path = "blink-secret"
 		}
@@ -170,7 +176,7 @@ func writeRevealedFile(plaintext []byte, serverFilename, outFlag string, force b
 			return fmt.Errorf("not overwriting %s (use --out to pick a different path)", path)
 		}
 	}
-	if err := os.WriteFile(path, plaintext, 0o600); err != nil {
+	if err := os.WriteFile(path, content, 0o600); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}
 	ui.PrintSuccess(fmt.Sprintf("Saved to %s", path))

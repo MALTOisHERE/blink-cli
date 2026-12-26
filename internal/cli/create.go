@@ -73,7 +73,7 @@ func newCreateCmd() *cobra.Command {
 				return fmt.Errorf("--views must be between 1 and %d", blinkapi.MaxViews)
 			}
 
-			plaintext, isFile, filename, mimetype, err := readSecretInput(fileFlag, forceFlag)
+			plaintext, isFile, err := readSecretInput(fileFlag, forceFlag)
 			if err != nil {
 				return err
 			}
@@ -107,8 +107,6 @@ func newCreateCmd() *cobra.Command {
 				ExpiresIn:      hours,
 				Views:          views,
 				IsFile:         isFile,
-				Filename:       filename,
-				Mimetype:       mimetype,
 				RecipientEmail: emailFlag,
 				Passphrase:     passphrase,
 				NotifyEmail:    notifyFlag,
@@ -162,59 +160,58 @@ func newCreateCmd() *cobra.Command {
 }
 
 // readSecretInput resolves the secret to encrypt, in priority order: a
-// --file path, piped stdin, or (as a last resort) an interactive prompt.
-func readSecretInput(filePath string, force bool) (plaintext []byte, isFile bool, filename, mimetype string, err error) {
+// --file path, piped stdin, or (as a last resort) an interactive prompt. A
+// file comes packed with its name and type.
+func readSecretInput(filePath string, force bool) (plaintext []byte, isFile bool, err error) {
 	if filePath != "" {
 		data, err := os.ReadFile(filePath)
 		if err != nil {
-			return nil, false, "", "", fmt.Errorf("reading %s: %w", filePath, err)
+			return nil, false, fmt.Errorf("reading %s: %w", filePath, err)
 		}
 		if len(data) > blinkapi.MaxFilePlaintextBytes {
-			return nil, false, "", "", fmt.Errorf("file is too large - max %s", humanBytes(blinkapi.MaxFilePlaintextBytes))
+			return nil, false, fmt.Errorf("file is too large - max %s", humanBytes(blinkapi.MaxFilePlaintextBytes))
 		}
 		name := filepath.Base(filePath)
-		if len(name) > blinkapi.MaxFilenameLen {
-			return nil, false, "", "", fmt.Errorf("filename is too long (max %d characters)", blinkapi.MaxFilenameLen)
-		}
 		ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(name), "."))
 		if blockedExtensions[ext] && !force {
 			ok, err := ui.Confirm(fmt.Sprintf(
 				".%s files are blocked by Blink's own website by default (not a real security boundary - just a nudge). Share it anyway?", ext,
 			))
 			if err != nil {
-				return nil, false, "", "", err
+				return nil, false, err
 			}
 			if !ok {
-				return nil, false, "", "", errors.New("aborted")
+				return nil, false, errors.New("aborted")
 			}
 		}
 		mt := mime.TypeByExtension(filepath.Ext(name))
 		if mt == "" {
 			mt = "application/octet-stream"
 		}
-		return data, true, name, mt, nil
+		packed, err := cryptox.PackFile(name, mt, data)
+		return packed, true, err
 	}
 
 	var text string
 	if stdinIsPiped() {
 		data, err := io.ReadAll(os.Stdin)
 		if err != nil {
-			return nil, false, "", "", fmt.Errorf("reading stdin: %w", err)
+			return nil, false, fmt.Errorf("reading stdin: %w", err)
 		}
 		text = string(data)
 	} else {
 		text, err = ui.PromptSecretText()
 		if err != nil {
-			return nil, false, "", "", err
+			return nil, false, err
 		}
 	}
 	if text == "" {
-		return nil, false, "", "", errors.New("secret is empty")
+		return nil, false, errors.New("secret is empty")
 	}
 	if len(text) > blinkapi.MaxSecretPlaintextBytes {
-		return nil, false, "", "", fmt.Errorf("secret is too large - max %d KB", blinkapi.MaxSecretPlaintextBytes/1024)
+		return nil, false, fmt.Errorf("secret is too large - max %d KB", blinkapi.MaxSecretPlaintextBytes/1024)
 	}
-	return []byte(text), false, "", "", nil
+	return []byte(text), false, nil
 }
 
 // resolveExpiryHours accepts "1h"/"6h"/"24h"/"48h"/"7d", a bare hour
