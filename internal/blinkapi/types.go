@@ -10,7 +10,6 @@ package blinkapi
 const (
 	MaxSecretPlaintextBytes = 10 * 1024       // MAX_SECRET_BYTES in app.js
 	MaxFilePlaintextBytes   = 5 * 1024 * 1024 // MAX_FILE_BYTES in app.js
-	MaxFilenameLen          = 255             // MAX_FILENAME_LEN
 	MaxViews                = 5               // MAX_VIEWS
 	DefaultTTLHours         = 48              // DEFAULT_TTL_HOURS
 	PassphraseMinLen        = 4               // PASSPHRASE_MIN_LEN
@@ -30,8 +29,6 @@ type CreateRequest struct {
 	ExpiresIn      int    `json:"expiresIn"`
 	RecipientEmail string `json:"recipientEmail,omitempty"`
 	IsFile         bool   `json:"isFile,omitempty"`
-	Filename       string `json:"filename,omitempty"`
-	Mimetype       string `json:"mimetype,omitempty"`
 	Views          int    `json:"views,omitempty"`
 	Passphrase     string `json:"passphrase,omitempty"`
 	NotifyEmail    string `json:"notifyEmail,omitempty"`
@@ -55,8 +52,6 @@ type RevealResponse struct {
 	IV         string `json:"iv"`
 	K2         string `json:"k2"`
 	IsFile     bool   `json:"isFile"`
-	Filename   string `json:"filename"`
-	Mimetype   string `json:"mimetype"`
 	ViewsLeft  int    `json:"viewsLeft"`
 }
 

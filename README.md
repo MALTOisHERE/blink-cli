@@ -91,7 +91,7 @@ blink create
 # ...or pipe it in, so it's never on screen or in history either
 echo -n 'hunter2' | blink create
 
-# A file secret (5 MB max, same as the website)
+# A file secret (5 MB max, same as the website); its name is encrypted too
 blink create --file ./id_ed25519
 
 # Lock it to a recipient's email (they get a 6-digit code), expire in 1 hour,
