@@ -1,25 +1,13 @@
-# Blink CLI
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img alt="Blink CLI" src="assets/logo-light.svg" width="180">
+  </picture>
+</h1>
 
 A terminal client for [Blink](https://github.com/MALTOisHERE/blink) - share secrets that disappear, from your shell.
 
-```
-$ echo -n 'hunter2' | blink create --copy
- _      _  _         _
-| |    | |(_)       | |
-| |__  | | _  _ __  | | __
-| '_ \ | || || '_ \ | |/ /
-| |_) || || || | | ||   <
-|_.__/ |_||_||_| |_||_|\_\  CLI
-
-✓ Secret created
-
-╭──────────────────────────────────────────────────────────╮
-│ https://blink.malto.icu/view/5f2e...#Gvu...              │
-╰──────────────────────────────────────────────────────────╯
-
-view once only · expires in 48 hours · never stored in plaintext
-✓ Copied to clipboard
-```
+<img alt="blink create: the Blink logo, then a box with the link, copied to the clipboard" src="assets/terminal.png" width="640">
 
 Blink is a self-hosted, end-to-end encrypted, view-once secret sharing
 service: a sender encrypts a secret **in the browser**, the key is split so
@@ -101,11 +89,17 @@ blink create --email alex@example.com --expires 1h --views 3 --qr
 # A passphrase-gated secret - prompts separately, masked
 blink create --passphrase
 
+# Get an email when it's viewed
+blink create --notify me@example.com
+
 # Reveal a secret - destroys it (or consumes one view) on success
 blink reveal 'https://blink.malto.icu/view/...#...'
 
 # ...or let it prompt (masked) so the link never hits shell history
 blink reveal
+
+# Reveal a file - saved under its original name, or where you say
+blink reveal --out ./key 'https://blink.malto.icu/view/...#...'
 
 # Reveal straight to the clipboard, nothing printed
 blink reveal --copy
@@ -122,6 +116,12 @@ blink --server https://blink.yourdomain.com create
 ```
 
 Run `blink <command> --help` for the full flag reference.
+
+The logo shows only in a terminal: it is left out when the output is piped or
+redirected, and with `--no-color` or `$NO_COLOR`.
+
+To share files, use v0.1.10 or later: older versions don't encrypt the file's
+name, and servers from Blink v3.0.1 on refuse that.
 
 ## Self-hosting
 
@@ -140,11 +140,11 @@ instance, in order of precedence:
 
 The whole point of this CLI is that it's a drop-in alternative to the
 browser, not a reimplementation with its own format. `internal/cryptox`
-mirrors `public/app.js`/`public/view.js` field for field: AES-256-GCM with a
-12-byte IV, a 32-byte key split as `K = K1 XOR K2`, standard base64
-everywhere, and the exact same URL-fragment encoding. This was verified
-both directions against a real browser: a link `blink create` produced
-opened and decrypted correctly on the actual website, and a link the actual
+mirrors the website's `public/shared/crypto.js` and `public/shared/file.js`
+field for field: AES-256-GCM with a 12-byte IV, a 32-byte key split as
+`K = K1 XOR K2`, standard base64 everywhere, and the exact same URL-fragment
+encoding. This was verified both directions against a real browser: a link
+`blink create` produced opened and decrypted correctly on the actual website, and a link the actual
 website produced decrypted correctly with `blink reveal`.
 
 ## Development
